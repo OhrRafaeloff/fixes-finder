@@ -1,0 +1,27 @@
+# Non-secret settings for fixes-finder. API keys never go here; they live in .env.
+
+[paths]
+# Blobless, sparse clone of torvalds/linux (mlx5 history fully backfilled).
+kernel_repo = "../linux"
+
+[llm]
+provider = "gemini"
+gemini_model = "gemini-3.5-flash-lite"
+
+# Gemini API free-tier limits for project "FixesFinder", read from the
+# AI Studio Rate Limit page on 2026-11-27. RPD resets at midnight Pacific time.
+# The client throttle must respect BOTH rpm and tpm (tpm counts input tokens).
+[rate_limits.gemini-3-5-flash-lite]
+rpm = 15
+tpm = 250_000
+rpd = 500
+
+[rate_limits.gemini-3-8-flash]
+rpm = 5
+tpm = 250_000
+rpd = 20
+
+[rate_limits.gemini-3-6-flash]
+rpm = 5
+tpm = 250_000
+rpd = 20

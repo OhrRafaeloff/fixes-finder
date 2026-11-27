@@ -1,0 +1,25 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local data that is large or regenerable
+data/cache/
+traces/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
