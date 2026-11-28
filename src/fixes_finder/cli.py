@@ -22,8 +22,25 @@ def main() -> None:
     base = sub.add_parser("baseline", help="run SZZ (git blame) on a split")
     base.add_argument("--split", choices=["dev", "test"], default="dev")
     base.add_argument("--repo", type=Path, help="kernel clone (default: config.toml)")
-    # Later milestones add: run-agent, eval, site
+    score = sub.add_parser("score", help="top-1/top-3 accuracy of a results file")
+    score.add_argument("--method", default="szz")
+    score.add_argument("--split", choices=["dev", "test"], default="dev")
+    # Later milestones add: run-agent, site
     args = parser.parse_args()
+
+    if args.command == "score":
+        from fixes_finder.dataset.build import read_jsonl
+        from fixes_finder.dataset.models import Prediction
+        from fixes_finder.eval.metrics import accuracy_at_k
+
+        targets = {c.fix_sha: c.targets for c in read_jsonl(Path("data") / f"{args.split}.jsonl")}
+        lines = (Path("results") / f"{args.method}-{args.split}.jsonl").read_text("utf-8")
+        preds = [Prediction.model_validate_json(line) for line in lines.splitlines() if line]
+        pairs = [(p.predictions, targets[p.fix_sha]) for p in preds]
+        print(f"{args.method} on {args.split} ({len(pairs)} cases)")
+        for k in (1, 3):
+            print(f"  top-{k}: {accuracy_at_k(pairs, k):.0%}")
+        return
 
     if args.command == "baseline":
         from fixes_finder.baseline.szz import szz_top3
