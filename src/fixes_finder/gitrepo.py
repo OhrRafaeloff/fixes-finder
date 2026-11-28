@@ -8,6 +8,12 @@ from pathlib import Path
 class GitError(RuntimeError):
     """A git command failed, timed out, or could not be started."""
 
+    def __init__(self, message: str, returncode: int | None = None) -> None:
+        super().__init__(message)
+        # Git's exit code, or None if git never ran (timeout, not installed).
+        # Some commands use exit 1 as an answer, e.g. `merge-base --is-ancestor`.
+        self.returncode = returncode
+
 
 def run_git(
     args: list[str],
@@ -34,7 +40,10 @@ def run_git(
 
     if proc.returncode != 0:
         stderr = proc.stderr.decode("utf-8", errors="replace").strip()
-        raise GitError(f"git {' '.join(args)} failed (exit {proc.returncode}): {stderr[:500]}")
+        raise GitError(
+            f"git {' '.join(args)} failed (exit {proc.returncode}): {stderr[:500]}",
+            returncode=proc.returncode,
+        )
 
     out = proc.stdout.decode("utf-8", errors="replace")
     if max_chars is not None and len(out) > max_chars:
