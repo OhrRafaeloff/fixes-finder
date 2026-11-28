@@ -1,11 +1,10 @@
 """Tests for the dataset builder. Most use fake text; one builds a tiny real git repo."""
 
-import os
-import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from gitutil import commit, git
 
 from fixes_finder.dataset.build import (
     MASK_SHA,
@@ -84,29 +83,8 @@ def test_mask_hides_target_sha_and_subject_but_not_other_shas() -> None:
 # --- end to end on a tiny real repo ------------------------------------------
 
 
-def git(repo: Path, *args: str) -> str:
-    out = subprocess.run(
-        ["git", "-C", str(repo), *args], capture_output=True, check=True, text=True
-    )
-    return out.stdout.strip()
-
-
-def commit(repo: Path, path: str, text: str, message: str, date: str) -> str:
-    file = repo / path
-    file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(text)
-    git(repo, "add", path)
-    # Fixed author and committer dates, so the test controls which split a commit lands in.
-    env = {**os.environ, "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
-    who = ["-c", "user.name=T", "-c", "user.email=t@example.com"]
-    subprocess.run(
-        ["git", "-C", str(repo), *who, "commit", "-q", "-m", message], check=True, env=env
-    )
-    return git(repo, "rev-parse", "HEAD")
-
-
 def test_build_cases_end_to_end(tmp_path: Path) -> None:
-    """Needs your parse_fixes_tags. This fails with NotImplementedError until you write it."""
+    """Runs the whole builder, including your parse_fixes_tags, on a 2-commit repo."""
     git(tmp_path, "init", "-q")
     f = "drivers/net/ethernet/mellanox/mlx5/core/en_main.c"
     bug = commit(tmp_path, f, "v1\n", "net/mlx5e: Add feature", "2026-07-01T00:00:00+00:00")

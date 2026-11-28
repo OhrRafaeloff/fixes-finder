@@ -20,3 +20,12 @@ class Case(BaseModel):
     message: str
     targets: list[str]  # full SHAs of the bug-introducing commits = the answer key
     target_subjects: list[str]  # for reports only; never shown to the agent
+
+
+class Prediction(BaseModel):
+    """One method's answer for one case. The same shape for the baseline and the agent."""
+
+    fix_sha: str  # which case this answers
+    method: str  # e.g. "szz" or "agent:gemini-3.5-flash-lite"
+    predictions: list[str]  # up to 3 full SHAs, best guess first
+    error: str | None = None  # set if the method crashed on this case
