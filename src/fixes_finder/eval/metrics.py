@@ -7,11 +7,8 @@ def hit_at_k(predictions: list[str], targets: list[str], k: int) -> bool:
     predictions: guessed SHAs, best first, e.g. ["aaa", "bbb", "ccc"]
     targets:     correct SHAs (usually 1, sometimes 2), e.g. ["bbb"]
     """
-    # Kept as an explicit loop for readability; same as `any(g in targets for g in ...)`.
-    for guess in predictions[:k]:  # noqa: SIM110
-        if guess in targets:
-            return True
-    return False
+    # Same as: for guess in predictions[:k]: if guess in targets: return True / return False
+    return any(guess in targets for guess in predictions[:k])
 
 
 def accuracy_at_k(results: list[tuple[list[str], list[str]]], k: int) -> float:
