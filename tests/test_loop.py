@@ -37,9 +37,18 @@ def test_tools_are_run_and_their_output_sent_back() -> None:
 
 
 def test_step_limit_then_ask_for_the_answer() -> None:
-    chat = FakeChat([tool_call("git_log")] * 3 + [reply("forced answer")])
+    chat = FakeChat([tool_call("git_log")] * 4 + [reply("forced answer")])
     tools = RecordingToolBox()
     result = run_agent(chat, tools, "task", max_steps=3)
     assert len(tools.asked) == 3  # never more tool runs than max_steps
-    assert chat.sent[-1] == (FINAL_NUDGE, None)  # then: "answer now"
+    nudge, skipped = chat.sent[-1]
+    assert nudge == FINAL_NUDGE  # then: "answer now"...
+    assert skipped is not None and skipped[0][1].startswith("Not run")  # ...and "not run" replies
     assert result.text == "forced answer"
+
+
+def test_answer_on_the_last_allowed_step_needs_no_nudge() -> None:
+    chat = FakeChat([tool_call("git_log")] * 3 + [reply("just in time")])
+    result = run_agent(chat, RecordingToolBox(), "task", max_steps=3)
+    assert result.text == "just in time"
+    assert all(text != FINAL_NUDGE for text, _ in chat.sent)

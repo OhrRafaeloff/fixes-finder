@@ -25,4 +25,21 @@ def run_agent(chat: Chat, toolbox: ToolBox, task: str, max_steps: int) -> LLMRes
         response = chat.send(tool_results=results)     # results = [(call, output), ...]
         response = chat.send(user_text=FINAL_NUDGE)    # if steps run out: ask for the answer now
     """
-    raise NotImplementedError  # TODO(you)
+    response = chat.send(user_text=task)
+
+    for _step in range(max_steps):  # "_" = we only count, we never use the number
+        if not response.tool_calls:
+            return response
+
+        result = []
+        for call in response.tool_calls:
+            output = toolbox.call(call.name, call.args)
+            result.append((call, output))
+        response = chat.send(tool_results=result)
+
+    if not response.tool_calls:  # it answered right after the last allowed step
+        return response
+    # Still asking for tools: Gemini requires an answer to every tool call, so we
+    # reply "not run" to each one, together with the "answer now" message.
+    skipped = [(call, "Not run: out of tool calls.") for call in response.tool_calls]
+    return chat.send(user_text=FINAL_NUDGE, tool_results=skipped)
