@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "LLM agent that finds the commit a Linux kernel fix fixes"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "google-genai>=3.6.1",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
 ]

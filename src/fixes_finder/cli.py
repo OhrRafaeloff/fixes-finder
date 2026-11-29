@@ -25,8 +25,45 @@ def main() -> None:
     score = sub.add_parser("score", help="top-1/top-3 accuracy of a results file")
     score.add_argument("--method", default="szz")
     score.add_argument("--split", choices=["dev", "test"], default="dev")
-    # Later milestones add: run-agent, site
+    agent = sub.add_parser("run-agent", help="run the LLM agent on a split (resumable)")
+    agent.add_argument("--split", choices=["dev", "test"], default="dev")
+    agent.add_argument("--limit", type=int, default=5, help="max new cases this run")
+    agent.add_argument("--max-steps", type=int, default=12)
+    # Later milestones add: site
     args = parser.parse_args()
+
+    if args.command == "run-agent":
+        from fixes_finder.agent.prompt import SYSTEM_PROMPT
+        from fixes_finder.agent.run import run_split
+        from fixes_finder.agent.tools import TOOL_SPECS
+        from fixes_finder.config import Settings, get_api_key
+        from fixes_finder.dataset.build import read_jsonl
+        from fixes_finder.llm.cache import DiskCache
+        from fixes_finder.llm.gemini import GeminiChat, make_client
+        from fixes_finder.llm.throttle import RateLimiter
+
+        cfg = load_toml()
+        model = cfg["llm"]["gemini_model"]
+        limits = cfg["rate_limits"][model.replace(".", "-")]
+        client = make_client(get_api_key(Settings(), "gemini"))  # clear error if key missing
+        limiter = RateLimiter(rpm=limits["rpm"], tpm=limits["tpm"])  # shared by all cases
+        cache = DiskCache(Path("data/cache"))
+        method = f"agent-{model}"
+
+        def new_chat() -> GeminiChat:
+            return GeminiChat(client, model, SYSTEM_PROMPT, TOOL_SPECS, limiter, cache)
+
+        run_split(
+            repo=Path(cfg["paths"]["kernel_repo"]),
+            cases=read_jsonl(Path("data") / f"{args.split}.jsonl"),
+            new_chat=new_chat,
+            method=method,
+            out=Path("results") / f"{method}-{args.split}.jsonl",
+            trace_dir=Path("traces") / method / args.split,
+            max_steps=args.max_steps,
+            limit=args.limit,
+        )
+        return
 
     if args.command == "score":
         from fixes_finder.dataset.build import read_jsonl
