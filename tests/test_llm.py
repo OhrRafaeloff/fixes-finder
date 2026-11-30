@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from google.genai import errors, types
 
-from fixes_finder.agent.prompt import parse_answer
+from fixes_finder.agent.prompt import blame_evidence, first_message, parse_answer
 from fixes_finder.llm.base import ToolCall, ToolSpec
 from fixes_finder.llm.cache import DiskCache
 from fixes_finder.llm.gemini import GeminiChat
@@ -79,6 +79,14 @@ def test_cache_roundtrip(tmp_path: Path) -> None:
 def test_parse_answer(text: str, expected: list[str]) -> None:
     answer = parse_answer(text)
     assert answer is not None and answer.candidates == expected
+
+
+def test_blame_evidence_in_first_message() -> None:
+    evidence = blame_evidence([("a" * 40, 3, "net/mlx5: add x")])
+    msg = first_message("msg", "diff", evidence)
+    assert "## Blame evidence" in msg and "aaaaaaaaaaaa wrote 3" in msg
+    assert "only adds" in blame_evidence([])  # no old lines to blame
+    assert "Blame evidence" not in first_message("msg", "diff")  # off by default
 
 
 @pytest.mark.parametrize("text", [None, "", "I think it's abc1234", '{"reason": "no list"}'])

@@ -27,8 +27,28 @@ FINAL_NUDGE = (
 )
 
 
-def first_message(message: str, diff: str) -> str:
-    return f"## Fix commit message\n\n{message}\n\n## Fix diff\n\n{diff}"
+def first_message(message: str, diff: str, evidence: str | None = None) -> str:
+    text = f"## Fix commit message\n\n{message}\n\n## Fix diff\n\n{diff}"
+    if evidence:
+        text += f"\n\n## Blame evidence\n\n{evidence}"
+    return text
+
+
+def blame_evidence(votes: list[tuple[str, int, str]]) -> str:
+    """Describe who last touched the changed lines: [(sha, lines, subject), ...].
+
+    This is the SZZ baseline's raw data. The agent's job is to judge it, not copy it:
+    the last commit to touch a line is often a refactor, not the bug.
+    """
+    if not votes:
+        return "git blame found no old lines to blame (the fix only adds new code or files)."
+    rows = [f"- {sha[:12]} wrote {n} of the changed lines: {subject}" for sha, n, subject in votes]
+    return (
+        "Commits that last touched the lines this fix changes, in the version before "
+        "the fix (most lines first). The last toucher is NOT always the culprit: check "
+        "whether it really introduced the bug, or only moved or reformatted the code.\n"
+        + "\n".join(rows)
+    )
 
 
 class Answer(BaseModel):

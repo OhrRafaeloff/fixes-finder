@@ -29,6 +29,9 @@ def main() -> None:
     agent.add_argument("--split", choices=["dev", "test"], default="dev")
     agent.add_argument("--limit", type=int, default=5, help="max new cases this run")
     agent.add_argument("--max-steps", type=int, default=12)
+    agent.add_argument(
+        "--no-blame-hint", dest="blame_hint", action="store_false", help="don't show blame evidence"
+    )
     # Later milestones add: site
     args = parser.parse_args()
 
@@ -48,7 +51,7 @@ def main() -> None:
         client = make_client(get_api_key(Settings(), "gemini"))  # clear error if key missing
         limiter = RateLimiter(rpm=limits["rpm"], tpm=limits["tpm"])  # shared by all cases
         cache = DiskCache(Path("data/cache"))
-        method = f"agent-{model}"
+        method = f"agent-{model}" + ("+blame" if args.blame_hint else "")
 
         def new_chat() -> GeminiChat:
             return GeminiChat(client, model, SYSTEM_PROMPT, TOOL_SPECS, limiter, cache)
@@ -62,6 +65,7 @@ def main() -> None:
             trace_dir=Path("traces") / method / args.split,
             max_steps=args.max_steps,
             limit=args.limit,
+            blame_hint=args.blame_hint,
         )
         return
 

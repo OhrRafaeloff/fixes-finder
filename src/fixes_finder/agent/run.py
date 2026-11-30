@@ -6,9 +6,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 from fixes_finder.agent.loop import run_agent
-from fixes_finder.agent.prompt import first_message, parse_answer
+from fixes_finder.agent.prompt import blame_evidence, first_message, parse_answer
 from fixes_finder.agent.tools import ToolBox, ToolError
-from fixes_finder.dataset.build import MLX5_PATHS
+from fixes_finder.baseline.szz import szz_votes
+from fixes_finder.dataset.build import MLX5_PATHS, commit_subject
 from fixes_finder.dataset.models import Case, Prediction
 from fixes_finder.gitrepo import run_git
 from fixes_finder.llm.base import Chat
@@ -24,10 +25,20 @@ def fix_diff(repo: Path, case: Case) -> str:
 
 
 def solve_case(
-    repo: Path, case: Case, chat: Chat, method: str, max_steps: int, trace_dir: Path
+    repo: Path,
+    case: Case,
+    chat: Chat,
+    method: str,
+    max_steps: int,
+    trace_dir: Path,
+    blame_hint: bool = True,
 ) -> Prediction:
     toolbox = ToolBox(repo, case.parent_sha)
-    task = first_message(case.message, fix_diff(repo, case))
+    evidence = None
+    if blame_hint:  # start from SZZ's raw data: who last touched the changed lines
+        votes = szz_votes(repo, case).most_common(5)
+        evidence = blame_evidence([(sha, n, commit_subject(repo, sha)) for sha, n in votes])
+    task = first_message(case.message, fix_diff(repo, case), evidence)
     started = time.monotonic()
     final = run_agent(chat, toolbox, task, max_steps)
     answer = parse_answer(final.text)
@@ -65,6 +76,7 @@ def run_split(
     trace_dir: Path,
     max_steps: int = 12,
     limit: int | None = None,
+    blame_hint: bool = True,
 ) -> int:
     """Solve cases not already in `out`. Returns how many were solved this run."""
     done: set[str] = set()
@@ -76,7 +88,7 @@ def run_split(
     solved = 0
     for i, case in enumerate(todo, 1):
         try:
-            pred = solve_case(repo, case, new_chat(), method, max_steps, trace_dir)
+            pred = solve_case(repo, case, new_chat(), method, max_steps, trace_dir, blame_hint)
         except RetriesExhaustedError as exc:
             print(f"\nstopping: {exc}\nre-run the same command later to resume.")
             break
