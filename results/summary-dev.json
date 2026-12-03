@@ -1,0 +1,109 @@
+{
+  "split": "dev",
+  "cases_in_split": 198,
+  "methods": {
+    "agent-gemini-3.5-flash-lite+blame": {
+      "cases": 25,
+      "top1": 0.68,
+      "top3": 0.8,
+      "misses": {
+        "culprit not in blame at all": 6,
+        "culprit was a suspect, picked another": 2
+      },
+      "cost": {
+        "cases": 25,
+        "median_tokens": 18004,
+        "total_tokens": 885816,
+        "median_seconds": 18.0,
+        "mean_tool_calls": 5.1,
+        "tool_use": {
+          "git_log": 72,
+          "git_show": 50,
+          "grep_code": 5,
+          "git_blame": 1
+        }
+      }
+    },
+    "agent-gemini-3.5-flash-lite": {
+      "cases": 5,
+      "top1": 0.4,
+      "top3": 0.4,
+      "misses": {
+        "culprit was a suspect, picked another": 2,
+        "culprit not in blame at all": 1
+      },
+      "cost": {
+        "cases": 5,
+        "median_tokens": 31894,
+        "total_tokens": 232263,
+        "median_seconds": 46.4,
+        "mean_tool_calls": 8,
+        "tool_use": {
+          "git_log": 22,
+          "git_show": 9,
+          "grep_code": 8,
+          "git_blame": 1
+        }
+      }
+    },
+    "szz": {
+      "cases": 198,
+      "top1": 0.5858585858585859,
+      "top3": 0.6818181818181818,
+      "misses": {
+        "culprit not in blame at all": 56,
+        "culprit was a suspect, picked another": 26
+      },
+      "cost": null
+    }
+  },
+  "head_to_head": {
+    "agent-gemini-3.5-flash-lite+blame": {
+      "cases": 25,
+      "both": 14,
+      "neither": 8,
+      "only agent": 3,
+      "agent": {
+        "cases": 25,
+        "top1": 0.68,
+        "top3": 0.8,
+        "misses": {
+          "culprit not in blame at all": 6,
+          "culprit was a suspect, picked another": 2
+        }
+      },
+      "szz": {
+        "cases": 25,
+        "top1": 0.56,
+        "top3": 0.6,
+        "misses": {
+          "culprit not in blame at all": 7,
+          "culprit was a suspect, picked another": 4
+        }
+      }
+    },
+    "agent-gemini-3.5-flash-lite": {
+      "cases": 5,
+      "both": 2,
+      "only szz": 2,
+      "neither": 1,
+      "agent": {
+        "cases": 5,
+        "top1": 0.4,
+        "top3": 0.4,
+        "misses": {
+          "culprit was a suspect, picked another": 2,
+          "culprit not in blame at all": 1
+        }
+      },
+      "szz": {
+        "cases": 5,
+        "top1": 0.8,
+        "top3": 0.8,
+        "misses": {
+          "culprit not in blame at all": 1
+        }
+      }
+    }
+  }
+}

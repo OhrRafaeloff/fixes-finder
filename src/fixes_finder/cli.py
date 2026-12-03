@@ -32,8 +32,25 @@ def main() -> None:
     agent.add_argument(
         "--no-blame-hint", dest="blame_hint", action="store_false", help="don't show blame evidence"
     )
-    # Later milestones add: site
+    report = sub.add_parser("report", help="write results/summary-<split>.json (no LLM calls)")
+    report.add_argument("--split", choices=["dev", "test"], default="dev")
     args = parser.parse_args()
+
+    if args.command == "report":
+        import json
+
+        from fixes_finder.dataset.build import read_jsonl
+        from fixes_finder.eval.report import summarize
+
+        repo = Path(load_toml()["paths"]["kernel_repo"])
+        cases = read_jsonl(Path("data") / f"{args.split}.jsonl")
+        summary = summarize(repo, args.split, cases)
+        out = Path("results") / f"summary-{args.split}.json"
+        out.write_text(json.dumps(summary, indent=2) + "\n", "utf-8", newline="\n")
+        for method, m in summary["methods"].items():
+            print(f"{method:40} n={m['cases']:3}  top-1 {m['top1']:.0%}  top-3 {m['top3']:.0%}")
+        print(f"wrote {out}")
+        return
 
     if args.command == "run-agent":
         from fixes_finder.agent.prompt import SYSTEM_PROMPT
