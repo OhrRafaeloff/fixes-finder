@@ -29,8 +29,8 @@ from reportlab.platypus import (  # noqa: E402
 )
 
 # Fill these in before sending the PDF out. Left empty, they are not printed.
-AUTHOR = ""
-REPO_URL = ""
+AUTHOR = "OhrRafaeloff"
+REPO_URL = "github.com/OhrRafaeloff/fixes-finder"
 
 AGENT = "agent-gemini-3.5-flash-lite+blame"
 AGENT_NO_HINT = "agent-gemini-3.5-flash-lite"
@@ -176,7 +176,10 @@ def misses_chart(s: dict, out: Path) -> None:
     ]
     h = s["head_to_head"][AGENT]  # same cases for both methods
     szz, agent = h["szz"]["misses"], h["agent"]["misses"]
-    fig, ax = plt.subplots(figsize=(7.2, 2.4))
+    # Drop categories neither method hit, so an all-zero row doesn't take up space.
+    keep = [i for i, c in enumerate(cats) if szz.get(c, 0) or agent.get(c, 0)]
+    cats, labels = [cats[i] for i in keep], [labels[i] for i in keep]
+    fig, ax = plt.subplots(figsize=(7.2, 0.7 * len(cats) + 0.4))
     h = 0.36
     for offset, m, color, name in ((-h / 2, szz, SZZ_C, "SZZ"), (h / 2, agent, AGENT_C, "Agent")):
         vals = [m.get(c, 0) for c in cats]
@@ -197,7 +200,7 @@ def misses_chart(s: dict, out: Path) -> None:
     ax.grid(axis="x", color=GRID, linewidth=0.8, zorder=0)
     ax.tick_params(length=0)
     ax.set_xlabel("top-1 misses (cases)")
-    ax.legend(frameon=False, fontsize=9, loc="lower right")
+    ax.legend(frameon=False, fontsize=9, loc="upper right")
     fig.savefig(out)
     plt.close(fig)
 
@@ -399,7 +402,7 @@ def build_pdf(summaries: dict[str, dict], narrative: dict[str, list[str]], out: 
 
     story.append(PageBreak())
     story.append(Paragraph("Results", H2))
-    story.append(img(IMG / "accuracy.png", 6.6 * inch))
+    story.append(img(IMG / "accuracy.png", 5.6 * inch))
     story.append(Spacer(1, 6))
     story.append(
         Paragraph(
@@ -407,7 +410,7 @@ def build_pdf(summaries: dict[str, dict], narrative: dict[str, list[str]], out: 
             ParagraphStyle("h3", parent=BODY, fontName="Helvetica-Bold"),
         )
     )
-    story.append(img(IMG / "head_to_head.png", 6.6 * inch))
+    story.append(img(IMG / "head_to_head.png", 5.8 * inch))
     story.append(Spacer(1, 6))
     for p in narrative["results"]:
         story.append(Paragraph(p, BODY))
@@ -435,7 +438,8 @@ def build_pdf(summaries: dict[str, dict], narrative: dict[str, list[str]], out: 
         entries = [(names.get(k, k), m, m["cost"]) for k, m in s["methods"].items()]
         if AGENT in s["head_to_head"]:
             same = s["head_to_head"][AGENT]["szz"]
-            entries.append((f"SZZ, on the agent's {same['cases']} cases", same, None))
+            if same["cases"] != s["methods"]["szz"]["cases"]:  # else it repeats the row above
+                entries.append((f"SZZ, on the agent's {same['cases']} cases", same, None))
         for name, m, c in entries:
             rows.append(
                 [

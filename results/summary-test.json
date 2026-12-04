@@ -1,0 +1,66 @@
+{
+  "split": "test",
+  "cases_in_split": 82,
+  "methods": {
+    "agent-gemini-3.5-flash-lite+blame": {
+      "cases": 82,
+      "top1": 0.6463414634146342,
+      "top3": 0.6585365853658537,
+      "misses": {
+        "culprit not in blame at all": 23,
+        "culprit was a suspect, picked another": 6
+      },
+      "cost": {
+        "cases": 82,
+        "median_tokens": 29057.5,
+        "total_tokens": 3290424,
+        "median_seconds": 30.9,
+        "mean_tool_calls": 6.1,
+        "tool_use": {
+          "git_log": 305,
+          "git_show": 172,
+          "grep_code": 15,
+          "git_blame": 6,
+          "grep_log": 1
+        }
+      }
+    },
+    "szz": {
+      "cases": 82,
+      "top1": 0.47560975609756095,
+      "top3": 0.6219512195121951,
+      "misses": {
+        "culprit not in blame at all": 28,
+        "culprit was a suspect, picked another": 15
+      },
+      "cost": null
+    }
+  },
+  "head_to_head": {
+    "agent-gemini-3.5-flash-lite+blame": {
+      "cases": 82,
+      "neither": 26,
+      "only agent": 17,
+      "only szz": 3,
+      "both": 36,
+      "agent": {
+        "cases": 82,
+        "top1": 0.6463414634146342,
+        "top3": 0.6585365853658537,
+        "misses": {
+          "culprit not in blame at all": 23,
+          "culprit was a suspect, picked another": 6
+        }
+      },
+      "szz": {
+        "cases": 82,
+        "top1": 0.47560975609756095,
+        "top3": 0.6219512195121951,
+        "misses": {
+          "culprit not in blame at all": 28,
+          "culprit was a suspect, picked another": 15
+        }
+      }
+    }
+  }
+}
